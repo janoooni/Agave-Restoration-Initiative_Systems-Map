@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Timeline check · Mother Bat's Journey</title>
+  <link href="https://fonts.googleapis.com/css2?family=Didact+Gothic&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="core/core.css">
+  <style>
+    body { background: #fff; padding: 40px 5vw; }
+    h1 { font-weight: normal; letter-spacing: .14em; text-transform: uppercase; font-size: 22px; margin: 0 0 6px; }
+    .lead { max-width: 52em; line-height: 1.55; margin: 0 0 22px; font-size: 14px; }
+    table { border-collapse: collapse; width: 100%; font-size: 13px; }
+    th, td { text-align: left; vertical-align: top; padding: 9px 10px; border-bottom: 1px dashed rgba(26,17,115,.35); }
+    th { font-weight: normal; font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--red); }
+    q { quotes: "“" "”"; }
+    .raw { display: block; font-size: 11px; opacity: .7; margin-top: 3px; }
+    .viz { position: relative; width: 300px; height: 14px; background: repeating-linear-gradient(90deg, transparent 0 24px, rgba(26,17,115,.15) 24px 25px); }
+    .viz i { position: absolute; top: 0; bottom: 0; background: rgba(26,17,115,.35); }
+    .viz i.pk { top: -3px; bottom: -3px; background: var(--red); }
+    .viz i.pk.est { background: repeating-linear-gradient(-45deg, var(--red) 0 3px, rgba(215,38,47,.25) 3px 6px); }
+    .viz i.back { background: repeating-linear-gradient(90deg, rgba(215,38,47,.6) 0 4px, transparent 4px 7px); }
+    .axis { display: grid; grid-template-columns: repeat(12, 25px); font-size: 9px; letter-spacing: .06em; text-transform: uppercase; width: 300px; }
+    .ok { color: #1b6e3a; }
+  </style>
+</head>
+<body>
+  <h1>Timeline check</h1>
+  <p class="lead">Every bar in the mockups' timeline, next to the text it was drawn from in Janani's doc. Bars are presence windows of the species at each site, so they overlap; they are not one bat's calendar. Anything the doc does not give stays unfilled and labelled. <a href="c/index.html">Back to the journey</a></p>
+  <table>
+    <thead><tr><th>#</th><th>Stop</th><th>Doc text (verbatim)</th><th>Bar drawn</th><th>Peak drawn</th><th>Return</th><th>Jan&nbsp;…&nbsp;Dec</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <script src="../data/journey.js"></script>
+  <script>
+  (async () => {
+    let d;
+    try { d = await (await fetch("../data/journey.json", { cache: "no-store" })).json(); } catch (e) { d = window.JOURNEY; }
+    const M = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    const segs = (w) => w.startMonth <= w.endMonth ? [[w.startMonth - 1, w.endMonth]] : [[w.startMonth - 1, 12], [0, w.endMonth]];
+    const fmt = (w) => w.startMonth === w.endMonth ? M[w.startMonth - 1] : `${M[w.startMonth - 1]}–${M[w.endMonth - 1]}`;
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const rows = document.getElementById("rows");
+    d.stops.sort((a, b) => a.order - b.order).forEach((s) => {
+      const t = s.timeline, pk = t.peak, rt = s.returnTimeline;
+      let viz = "";
+      t.windows.forEach((w) => segs(w).forEach(([a, b]) => (viz += `<i style="left:${a * 25}px;width:${(b - a) * 25}px"></i>`)));
+      if (pk) { const a = pk.startMonth - 1, b = pk.part === "early" ? a + 0.34 : pk.endMonth; viz += `<i class="pk${pk.estimated ? " est" : ""}" style="left:${a * 25}px;width:${(b - a) * 25}px"></i>`; }
+      (rt.windows || []).forEach((w) => segs(w).forEach(([a, b]) => (viz += `<i class="back" style="left:${a * 25}px;width:${(b - a) * 25}px"></i>`)));
+      const bar = t.windows.map((w) => fmt(w) + (w.startMonth > w.endMonth ? " (wraps the year end: drawn as two pieces)" : "") + (w.approximateEdges ? " (soft ends: 'like April', 'late summer')" : "")).join("; ");
+      const peak = pk ? `${pk.part === "early" ? "first third of Jul" : `${M[pk.startMonth - 1]}–${M[pk.endMonth - 1]}`}${pk.estimated ? ' <span class="flag flag-warn">estimated</span>' : ""}` : "none (doc gives none)";
+      const ret = rt.docText ? `${(rt.windows || []).map(fmt).join(", ")} <span class="flag flag-ph">from doc</span>` : s.skippedOnReturn ? "skipped on the return (doc)" : '<span class="flag flag-warn">TO CONFIRM</span>';
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td>${s.order}</td><td>${esc(s.name.en)}</td>
+        <td><q>${esc(t.docText)}</q>${t.docRaw ? `<span class="raw">as typed in the doc: <q>${esc(t.docRaw)}</q></span>` : ""}</td>
+        <td>${bar}</td><td>${peak}</td><td>${ret}</td>
+        <td><div class="viz">${viz}</div><div class="axis">${M.map((m) => `<span>${m[0]}</span>`).join("")}</div></td>`;
+      rows.append(tr);
+    });
+  })();
+  </script>
+</body>
+</html>

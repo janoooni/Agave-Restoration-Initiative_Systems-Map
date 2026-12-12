@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#060d18">
+  <meta name="robots" content="noindex, nofollow"><!-- draft: keep out of search engines -->
+  <title>Mother Bat's Journey · Mockup C (draft)</title>
+  <link rel="stylesheet" href="../vendor/maplibre/maplibre-gl.css">
+  <link rel="stylesheet" href="../vendor/fonts/fonts.css">
+  <link rel="stylesheet" href="../core/core.css">
+  <style>
+    /* Mockup C (V5): Bat POV only. One floating box (the stop panel, right), the journey thumbnail bottom-left,
+       and at the bottom: one thin track for her journey, a one-line caveat, then the partner strip. */
+    #bottom { position: fixed; z-index: 10; left: 0; right: 0; bottom: 0; }
+    #track-wrap { padding: 6px 18px 2px; }
+    #foot { margin: 0; padding: 0 18px 5px 64px; font-size: 11px; line-height: 1.3; }
+    #pop {
+      position: fixed; z-index: 11; width: min(420px, calc(25vw - 26px)); max-height: 30vh; overflow: auto;
+      padding: 14px 16px 12px; transition: opacity 280ms ease, transform 320ms cubic-bezier(.2,.8,.2,1);
+    }
+    #pop.hide { opacity: 0; transform: translateY(8px); pointer-events: none; }
+    #pop .close-x { z-index: 2; width: 18px; height: 18px; top: 8px; right: 8px; }
+    #reopen { position: fixed; z-index: 11; right: 14px; }
+
+    /* ---------- phones held sideways (short landscape screens): same page, compact furniture ---------- */
+    html, body { overscroll-behavior: none; }
+    body.phone { --header-h: 30px; }
+    body.phone .jheader { padding: 0 max(10px, env(safe-area-inset-left)) 0 max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); gap: 8px; }
+    body.phone .jheader .mk b { font-size: 13px; }
+    body.phone .jheader .mk .sub { display: none; }
+    body.phone .jheader button { padding: 3px 7px; font-size: 9.5px; }
+    body.phone #pop { width: min(300px, 38vw); padding: 10px 12px 10px; right: max(10px, env(safe-area-inset-right)); }
+    body.phone #pop .kicker { font-size: 9px; margin-bottom: 3px; }
+    body.phone #pop .jcard h2 { font-size: 15px !important; line-height: 1.15 !important; margin-bottom: 5px !important; }
+    body.phone #pop .jcard .story, body.phone #pop .jcard p { font-size: 12px !important; line-height: 1.4 !important; }
+    body.phone #pop .jcard .photos { gap: 4px; } body.phone #pop .jcard figcaption { font-size: 8px; }
+    body.phone #pop .close-x { width: 26px; height: 26px; top: 4px; right: 4px; }
+    body.phone #track-wrap { padding: 2px max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left)); }
+    body.phone .jt-box { height: 34px; }
+    body.phone .jt-line.out, body.phone .jt-fill.out, body.phone .jt-dot { top: 17px; }
+    body.phone .jt-line.back, body.phone .jt-fill.back, body.phone .jt-bdot { top: 27px; }
+    body.phone .jt-month { font-size: 9px; }
+    body.phone #foot { font-size: 8.5px; padding: 0 max(10px, env(safe-area-inset-right)) 3px max(48px, env(safe-area-inset-left)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    body.phone .jpartners { padding: 3px max(10px, env(safe-area-inset-right)) 3px max(10px, env(safe-area-inset-left)); gap: 6px; }
+    body.phone .jp-label { font-size: 9px; }
+    body.phone .jp-tile { font-size: 10px; padding: 2px 8px 2px 2px; }
+    body.phone .jp-tile .logo { width: 24px; height: 24px; font-size: 6.5px; }
+    body.phone .jp-arrow { width: 24px; height: 24px; font-size: 14px; }
+    body.phone .jp-list { padding-bottom: 0; }
+    body.phone .jscene button { padding: 4px 8px; font-size: 9px; }
+    body.phone .jscene-cr { font-size: 9px; max-width: 30vw; }
+    body.phone .pov-mini .t, body.phone .pov-mini p { font-size: 8px; }
+    body.phone .jfinal-in { padding: 14px 18px; }
+    body.phone .jfinal { padding: 6px 10px !important; }
+    body.phone .jfinal-in { padding: 10px 16px !important; }
+    body.phone .jfinal h2 { font-size: 14px !important; line-height: 1.3 !important; margin-bottom: 8px !important; }
+    body.phone .jfinal .fcols { gap: 18px !important; }
+    body.phone .jfinal ul.nums { display: grid !important; grid-template-columns: repeat(3, 1fr); gap: 6px 12px !important; margin-bottom: 8px !important; }
+    body.phone .jfinal ul.nums li { font-size: 9.5px !important; line-height: 1.25 !important; }
+    body.phone .jfinal ul.nums b { font-size: 16px !important; }
+    body.phone .jfinal ul.nums.goals b { font-size: 14px !important; }
+    body.phone .jfinal .cta { padding: 7px 10px !important; font-size: 10.5px !important; }
+    body.phone .jfinal .other, body.phone .jfinal .disclaimer, body.phone .jfinal .cta-note, body.phone .jfinal .sub { font-size: 10px !important; }
+    body.phone .dflag, body.phone .jdraft { font-size: 9px; }
+
+    /* ---------- phones held upright: ask to turn sideways ---------- */
+    #rotate { display: none; }
+    @media (orientation: portrait) and (max-width: 600px) {
+      #rotate:not(.dismissed) { display: grid; position: fixed; inset: 0; z-index: 100; place-items: center; text-align: center; padding: 32px;
+        background: #060d18; color: #e7eef6; font-family: var(--font); }
+      #rotate .ph { width: 54px; height: 90px; border: 3px solid #f2a15a; border-radius: 10px; margin: 0 auto 22px; animation: turn 2.4s ease-in-out infinite; }
+      #rotate h2 { font-family: var(--font-head); font-size: 22px; margin: 0 0 8px; letter-spacing: .03em; }
+      #rotate p { margin: 0 0 22px; font-size: 15px; line-height: 1.45; opacity: .85; }
+      #rotate button { background: none; border: 1px solid rgba(231,238,246,.4); color: inherit; padding: 9px 14px; font: inherit; font-size: 13px; }
+    }
+    @keyframes turn { 0%, 25% { transform: rotate(0deg); } 55%, 100% { transform: rotate(-90deg); } }
+    @media (prefers-reduced-motion: reduce) { #rotate .ph { animation: none; transform: rotate(-90deg); } }
+  </style>
+</head>
+<body>
+  <header id="header"></header>
+  <div id="map"></div>
+  <section id="pop" class="frame hide" aria-live="polite" aria-label="About this stop">
+    <button type="button" class="close-x" id="pop-close" aria-label="Collapse the stop panel"></button>
+    <div id="pop-body"></div>
+  </section>
+  <button type="button" class="btn-line" id="reopen" hidden>Show stop details</button>
+  <div id="bottom">
+    <div id="track-wrap"><div id="track"></div></div>
+    <p id="foot">Illustrative route of a composite mother bat. Researchers are still mapping the migration corridor, including with eDNA surveys.</p>
+    <div id="partners"></div>
+  </div>
+  <div id="final" class="jfinal" aria-live="polite"></div>
+  <div id="rotate" role="dialog" aria-label="Turn your phone sideways">
+    <div><div class="ph" aria-hidden="true"></div>
+      <h2>Turn your phone sideways</h2>
+      <p>Mother Bat's Journey is made for a wide screen.</p>
+      <button type="button" onclick="this.closest('#rotate').classList.add('dismissed')">View upright anyway</button></div>
+  </div>
+
+  <script src="../../layers.js"></script>
+  <script src="../vendor/maplibre/maplibre-gl.js"></script>
+  <script src="../../data/geo/geo.js"></script>
+  <script src="../../data/geo/cues.js"></script>
+  <script src="../../data/geo/relief.js"></script>
+  <script src="../../data/journey.js"></script>
+  <script src="../core/themes.js"></script>
+  <script src="../core/pov-scenes.js"></script>
+  <script src="../core/core.js" data-root="../../"></script>
+  <script>
+    // phone mode: a short landscape screen (a phone held sideways). Set before the map is built, and on every rotate.
+    const setPhone = () => document.body.classList.toggle("phone", innerHeight <= 520 && innerWidth > innerHeight);
+    setPhone(); addEventListener("resize", setPhone); addEventListener("orientationchange", () => setTimeout(() => { setPhone(); dispatchEvent(new Event("resize")); }, 250));
+  </script>
+  <script>
+  (async () => {
+    const $ = (s) => document.querySelector(s);
+    const pop = $("#pop"), popBody = $("#pop-body");
+    const topH = () => $("#header").offsetHeight;
+    const core = await JourneyCore.create({
+      map: $("#map"),
+      povFullWidth: true,
+      // she flies in the middle of the frame; the stop panel docks on the right quarter, outside the centre
+      focus: () => ({ x: 0, y: topH(), w: innerWidth, h: innerHeight - topH() - $("#bottom").offsetHeight }),
+    });
+    core.renderHeader($("#header"), "Mockup C · draft");
+    core.renderFinal($("#final"));
+    core.renderPartners($("#partners"));
+
+    const LAST = core.LAST;
+    let p = core.getTarget(), playing = false, hold = 0, dismissed = null;
+    const RATE = 0.16;                               // journey steps per second while playing
+    const HOLD_MS = core.reduceMotion ? 6000 : 4800; // pause at each stop so the panel can be read
+
+    const tl = core.renderTrack($("#track"), {
+      onSeek: (np) => { playing = false; p = np; },
+      onToggle: () => { playing = !playing; if (playing && p >= LAST - 1e-3) p = 0; },
+    });
+    $("#pop-close").addEventListener("click", () => { dismissed = shown; showPop(null); $("#reopen").focus(); });
+    $("#reopen").addEventListener("click", () => { dismissed = null; shown = -2; });
+    addEventListener("keydown", (e) => {
+      if (e.target.closest?.("input, textarea, .jreview")) return;
+      if (e.key === " " && !e.target.closest?.("button, a")) { e.preventDefault(); $(".tl-play").click(); }
+      if (e.key === "ArrowRight" && !e.target.closest?.(".jp-list")) { playing = false; p = Math.min(LAST, Math.floor(p + 1e-6) + 1); }
+      if (e.key === "ArrowLeft" && !e.target.closest?.(".jp-list")) { playing = false; p = Math.max(0, Math.ceil(p - 1e-6) - 1); }
+    });
+
+    // while the reader has the pointer on the panel (or scrolled it in the last 2 s), Play waits at the stop
+    let overPop = false, lastPopWheel = 0;
+    pop.addEventListener("pointerenter", () => (overPop = true));
+    pop.addEventListener("pointerleave", () => (overPop = false));
+    pop.addEventListener("wheel", () => (lastPopWheel = performance.now()), { passive: true });
+    pop.addEventListener("scroll", () => (lastPopWheel = performance.now()), { passive: true });
+
+    // scroll (mouse wheel, trackpad, touch swipe) flies her along the journey; when you stop near a stop she settles onto it
+    const STOP_PX = 650; // scroll distance for one leg
+    let lastScroll = 0;
+    function scrollBy(dy) {
+      playing = false; hold = 0;
+      p = Math.min(LAST, Math.max(0, p + dy / STOP_PX));
+      lastScroll = performance.now();
+    }
+    addEventListener("wheel", (e) => {
+      if (e.target.closest?.("#pop, .jp-list, .jfinal-in, .jlightbox, .jmodal, header")) return; // those scroll themselves
+      e.preventDefault();
+      scrollBy(e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY);
+    }, { passive: false });
+    let touchY = null;
+    $("#map").addEventListener("touchstart", (e) => { touchY = e.touches[0].clientY; }, { passive: true });
+    $("#map").addEventListener("touchmove", (e) => { if (touchY == null) return; const y = e.touches[0].clientY; scrollBy((touchY - y) * 1.6); touchY = y; e.preventDefault(); }, { passive: false });
+    $("#map").addEventListener("touchend", () => (touchY = null));
+
+    let shown = -2;
+    function showPop(k) {
+      const c = k == null ? null : core.cardFor(k);
+      pop.classList.toggle("hide", !c);
+      if (c) { popBody.innerHTML = ""; c.classList.add("swap-in"); popBody.append(c); pop.scrollTop = 0; }
+    }
+
+    let last = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      if (playing) {
+        const reading = overPop || now - lastPopWheel < 2000;
+        if (hold > 0) { if (!reading) hold -= dt * 1000; }
+        else {
+          const before = p;
+          p = core.reduceMotion ? Math.floor(p + 1e-6) + 1 : Math.min(LAST, p + RATE * dt);
+          if (Math.floor(before + 1e-6) !== Math.floor(p + 1e-6)) { p = Math.floor(p + 1e-6); hold = HOLD_MS; }
+          if (p >= LAST) { p = LAST; playing = false; }
+        }
+      }
+      // after scrolling stops, glide onto the nearest stop if she is close to one (so its panel opens)
+      if (!playing && lastScroll && now - lastScroll > 220) {
+        const k = Math.round(p);
+        if (Math.abs(p - k) < 0.3) p += (k - p) * Math.min(1, dt * 6);
+        if (Math.abs(p - k) < 0.002) { p = k; lastScroll = 0; }
+      }
+      core.setP(p);
+      const k = core.sceneAt(p, 0.05);
+      if (k !== shown) {
+        shown = k;
+        if (k !== dismissed) dismissed = null;
+        showPop(k != null && k !== LAST && dismissed == null ? k : null);
+        $("#final").classList.toggle("open", k === LAST);
+      }
+      $("#reopen").hidden = !(k != null && k === dismissed && k !== LAST);
+      pop.style.left = `${innerWidth - pop.offsetWidth - 14}px`;
+      pop.style.top = `${topH() + 12}px`;
+      if (document.body.classList.contains("phone")) {
+        // leave room underneath for the Photo/Illustrated switch
+        pop.style.left = `${innerWidth - pop.offsetWidth - 10}px`; pop.style.top = `${topH() + 8}px`;
+        pop.style.maxHeight = `${Math.max(120, innerHeight - topH() - $("#bottom").offsetHeight - 86)}px`;
+      } else pop.style.maxHeight = "";
+      $("#reopen").style.top = `${topH() + 12}px`;
+      const fin = $("#final");
+      fin.style.top = `${topH()}px`;
+      fin.style.bottom = `${$("#bottom").offsetHeight}px`;
+      tl.update(p, playing);
+    }
+    core.onTick(loop); // one rAF loop: the core calls this every frame
+
+    // test hook (?centretest=1, local server): no text in the centre 50% at any stop; words in the panel. Posts to /__perf.
+    if (new URLSearchParams(location.search).has("centretest")) setTimeout(async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const vis = (el) => { for (let e = el; e && e !== document; e = e.parentElement) { const c = getComputedStyle(e); if (c.display === "none" || c.visibility === "hidden" || +c.opacity < 0.05) return false; } return true; };
+      const W = innerWidth, H = innerHeight, Z = { x0: W * .25, x1: W * .75, y0: H * .25, y1: H * .75 }, res = [];
+      for (const k of [0, 1, 2, 3, 4, 5, 6]) {
+        playing = false; p = k; await wait(150); core.snap(); await wait(2200);
+        const hits = [], tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        while (tw.nextNode()) { const t = tw.currentNode; if (!t.textContent.trim() || !vis(t.parentElement)) continue;
+          const rg = document.createRange(); rg.selectNodeContents(t);
+          for (const r of rg.getClientRects()) if (r.width >= 1 && r.right > Z.x0 && r.left < Z.x1 && r.bottom > Z.y0 && r.top < Z.y1) hits.push(t.textContent.trim().slice(0, 40)); }
+        const pr = pop.getBoundingClientRect(); let wv = 0, wt = 0; const t2 = document.createTreeWalker(pop, NodeFilter.SHOW_TEXT);
+        while (t2.nextNode()) { const t = t2.currentNode, w = t.textContent.trim().split(/\s+/).filter(Boolean); if (!w.length || !vis(t.parentElement)) continue; wt += w.length;
+          const rg = document.createRange(); rg.selectNodeContents(t); const rs = [...rg.getClientRects()]; wv += Math.round(w.length * rs.filter((r) => r.top >= pr.top - 1 && r.bottom <= pr.bottom + 1).length / Math.max(1, rs.length)); }
+        res.push({ k, centreText: hits, wordsVisibleInPanel: wv, wordsInPanelTotal: wt, panel: [Math.round(pr.left), Math.round(pr.top), Math.round(pr.width), Math.round(pr.height)] });
+      }
+      fetch("/__perf", { method: "POST", body: JSON.stringify({ centretest: core.getLook(), W, H, res }) });
+    }, 3000);
+  })();
+  </script>
+</body>
+</html>
